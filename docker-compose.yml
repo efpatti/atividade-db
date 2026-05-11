@@ -1,0 +1,49 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: shortener-mongo
+    restart: unless-stopped
+    command: ["--replSet", "rs0", "--bind_ip_all", "--port", "27017"]
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: |
+        mongosh --quiet --eval "
+          try { rs.status().ok }
+          catch (e) {
+            rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'localhost:27017' }] }).ok
+          }
+        "
+      interval: 5s
+      timeout: 10s
+      start_period: 5s
+      retries: 30
+
+  memcached:
+    image: memcached:1.6-alpine
+    container_name: shortener-memcached
+    restart: unless-stopped
+    command: ["-m", "64", "-v"]
+    ports:
+      - "11211:11211"
+
+  postfix:
+    image: boky/postfix:latest
+    container_name: shortener-postfix
+    restart: unless-stopped
+    ports:
+      - "1025:587"
+    environment:
+      ALLOWED_SENDER_DOMAINS: "gmail.com"
+      RELAYHOST: "[smtp.gmail.com]:587"
+      RELAYHOST_USERNAME: "${GMAIL_USER}"
+      RELAYHOST_PASSWORD: "${GMAIL_APP_PASSWORD}"
+      POSTFIX_smtp_tls_security_level: "encrypt"
+      POSTFIX_smtp_sasl_security_options: "noanonymous"
+      POSTFIX_smtp_sasl_tls_security_options: "noanonymous"
+      POSTFIX_header_size_limit: "4096000"
+
+volumes:
+  mongo-data:

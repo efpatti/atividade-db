@@ -1,0 +1,21 @@
+{
+  "name": "atividade-pratica",
+  "version": "0.0.1",
+  "private": true,
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev": "bun run --filter '*' dev",
+    "dev:api": "bun --filter api dev",
+    "dev:web": "bun --filter web dev",
+    "db:push": "bun --filter api db:push",
+    "db:studio": "bun --filter api db:studio",
+    "up": "docker compose up -d",
+    "down": "docker compose down",
+    "logs": "docker compose logs -f"
+  },
+  "devDependencies": {
+    "@types/nodemailer": "^8.0.0",
+    "api": "workspace:*",
+    "typescript": "^5.6.3"
+  }
+}
