@@ -37,12 +37,6 @@ export function CacheAdmin() {
     load();
   }
 
-  async function resetMetrics() {
-    await api.api.admin.cache["reset-metrics"].post();
-    setLastAction("Métricas HIT/MISS zeradas.");
-    load();
-  }
-
   if (!data) {
     return <p className="text-neutral-500">Carregando…</p>;
   }
@@ -93,24 +87,17 @@ export function CacheAdmin() {
 
       <section>
         <SectionTitle
-          title="Ações"
-          subtitle="Operações manuais sobre o cache."
+          title="Forçar flush"
+          subtitle="Persiste agora os cliques acumulados no Memcached para o Mongo (normalmente roda a cada 30s)."
         />
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <ActionCard
-            title="Forçar flush"
-            description="Persiste agora os cliques acumulados no Memcached para o Mongo (normalmente roda a cada 30s)."
-            buttonLabel={flushing ? "Executando…" : "Forçar flush"}
-            disabled={flushing}
-            onClick={flushNow}
-          />
-          <ActionCard
-            title="Zerar métricas"
-            description="Reinicia os contadores HIT/MISS da aplicação. Não afeta os cliques nos links."
-            buttonLabel="Zerar métricas"
-            onClick={resetMetrics}
-          />
-        </div>
+        <button
+          type="button"
+          onClick={flushNow}
+          disabled={flushing}
+          className="btn-secondary"
+        >
+          {flushing ? "Executando…" : "Forçar flush"}
+        </button>
         {lastAction && (
           <p className="mt-3 text-xs text-neutral-500">↳ {lastAction}</p>
         )}
@@ -206,6 +193,79 @@ export function CacheAdmin() {
           />
         </dl>
       </section>
+
+      <section>
+        <SectionTitle
+          title="Glossário"
+          subtitle="O que cada termo significa, em linguagem simples."
+        />
+        <dl className="space-y-3 text-sm">
+          <Term label="Cache">
+            Memória rápida onde a aplicação guarda respostas prontas pra
+            reusar, evitando consultar o banco toda hora.
+          </Term>
+          <Term label="Memcached">
+            O programa que faz o papel de cache neste projeto. Mantém tudo em
+            RAM, sem disco — é por isso que é rápido e que os dados somem se o
+            container reiniciar.
+          </Term>
+          <Term label="Mongo">
+            O banco de dados onde os links e contadores ficam guardados de
+            forma permanente. Mais lento que o cache, mas confiável.
+          </Term>
+          <Term label="HIT">
+            Quando a aplicação pede um dado e o cache responde — o Mongo nem
+            foi consultado.
+          </Term>
+          <Term label="MISS">
+            Quando o cache não tem o dado pedido e a aplicação precisa ir até
+            o Mongo. Depois disso, normalmente, a resposta é salva no cache
+            pra próxima vez ser HIT.
+          </Term>
+          <Term label="Hit rate">
+            Porcentagem de pedidos que foram HIT. Quanto maior, menos o banco
+            está sendo incomodado. Em produção, &gt;90% é considerado bom.
+          </Term>
+          <Term label="Flush">
+            Ato de pegar dados acumulados em memória (no caso, contadores de
+            cliques) e gravar no banco de uma vez só. Acontece automaticamente
+            a cada 30s e pode ser forçado pelo botão.
+          </Term>
+          <Term label="TTL (time to live)">
+            Tempo que uma chave fica viva no cache antes de expirar
+            automaticamente. Ex.: o código de login dura 5 min, o cache de
+            slug 1 h, o Top 10 dura 5 min.
+          </Term>
+          <Term label="Slug">
+            O pedaço final da URL curta (ex.: <code>/r/abc123</code> — o slug
+            é <code>abc123</code>). Cada slug aponta pra uma URL longa.
+          </Term>
+          <Term label="GET / SET">
+            Os dois comandos básicos do Memcached. <code>GET</code> lê uma
+            chave, <code>SET</code> escreve uma chave (com um valor e um TTL).
+          </Term>
+          <Term label="Chave / valor">
+            O Memcached só guarda pares chave→valor (tipo um dicionário
+            gigante). Ex.: a chave <code>top10</code> aponta pra um JSON com
+            os links mais clicados.
+          </Term>
+          <Term label="Uptime">
+            Há quanto tempo o servidor Memcached está rodando sem reiniciar.
+            Se ele reinicia, perde tudo que tava em memória.
+          </Term>
+        </dl>
+      </section>
+    </div>
+  );
+}
+
+function Term({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="border-b border-neutral-200 pb-3">
+      <dt className="text-sm font-medium text-neutral-900">{label}</dt>
+      <dd className="mt-1 text-sm leading-relaxed text-neutral-600">
+        {children}
+      </dd>
     </div>
   );
 }
@@ -266,39 +326,6 @@ function Stat({
         </div>
       )}
       {hint && <p className="mt-3 text-xs leading-relaxed text-neutral-500">{hint}</p>}
-    </div>
-  );
-}
-
-function ActionCard({
-  title,
-  description,
-  buttonLabel,
-  onClick,
-  disabled,
-}: {
-  title: string;
-  description: string;
-  buttonLabel: string;
-  onClick: () => void;
-  disabled?: boolean;
-}) {
-  return (
-    <div className="flex flex-1 flex-col justify-between border border-neutral-200 p-5">
-      <div>
-        <div className="text-sm font-medium text-neutral-900">{title}</div>
-        <p className="mt-1 text-xs leading-relaxed text-neutral-500">
-          {description}
-        </p>
-      </div>
-      <button
-        type="button"
-        onClick={onClick}
-        disabled={disabled}
-        className="btn-secondary mt-4 self-start"
-      >
-        {buttonLabel}
-      </button>
     </div>
   );
 }
